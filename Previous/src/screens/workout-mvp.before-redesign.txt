@@ -1,0 +1,1077 @@
+import { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from "react-native";
+import { router } from "expo-router";
+import { SymbolView, type SFSymbol } from "expo-symbols";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, spacing } from "@/theme";
+import { useWorkoutApp } from "@/state/workout-app-state";
+import type { ExerciseDraft, ImportStage, RoutineDraft } from "@/types/workout";
+
+const filters = ["All", "Upper", "Lower", "Core"];
+
+const stageGroups: Record<string, ImportStage[]> = {
+  "Reading link": ["CREATED", "DOWNLOADING", "DOWNLOADED"],
+  "Finding exercises": ["CAPTION_CHECK", "AUDIO_EXTRACT", "TRANSCRIBING", "TEXT_ANALYSIS"],
+  "Building routine": ["SCENE_DETECT", "FRAME_ANALYSIS", "DRAFT_READY"]
+};
+
+function Icon({
+  name,
+  size = 22,
+  color = colors.text,
+  fallback = ""
+}: {
+  name: SFSymbol;
+  size?: number;
+  color?: string;
+  fallback?: string;
+}) {
+  return (
+    <SymbolView
+      name={name}
+      size={size}
+      tintColor={color}
+      fallback={
+        fallback ? (
+          <Text style={{ color, fontSize: Math.max(size - 4, 12), fontWeight: "700" }}>{fallback}</Text>
+        ) : null
+      }
+    />
+  );
+}
+
+function ScreenFrame({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.screen, { paddingTop: insets.top + 18 }]}>{children}</View>;
+}
+
+function BottomNav({ active }: { active: "library" | "add" }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <Pressable style={styles.tabItem} onPress={() => router.replace("/")}>
+        <Icon
+          name={active === "library" ? "book.closed.fill" : "book.closed"}
+          color={active === "library" ? "#65A900" : colors.textSoft}
+          fallback="L"
+        />
+        <Text style={[styles.tabLabel, active === "library" && styles.tabLabelActive]}>Library</Text>
+      </Pressable>
+      <Pressable style={styles.tabItem} onPress={() => router.replace("/add-workout")}>
+        <Icon name="link" color={active === "add" ? "#65A900" : colors.textSoft} fallback="+" />
+        <Text style={[styles.tabLabel, active === "add" && styles.tabLabelActive]}>Add</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function PrimaryButton({
+  label,
+  onPress,
+  disabled = false
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.primaryButton,
+        pressed && !disabled && { backgroundColor: colors.primaryPressed },
+        disabled && { opacity: 0.55 }
+      ]}
+      disabled={disabled}
+      onPress={onPress}
+    >
+      <Text style={styles.primaryButtonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function EmptyLibrary() {
+  return (
+    <View style={styles.emptyCard}>
+      <Icon name="bookmark" color={colors.textSoft} fallback="B" />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.emptyTitle}>No saved workouts yet</Text>
+        <Text style={styles.emptyText}>Paste a workout link to save your first routine.</Text>
+      </View>
+    </View>
+  );
+}
+
+export function LibraryScreen() {
+  const { routines, libraryLoading, libraryError, refreshLibrary } = useWorkoutApp();
+  const [selectedFilter, setSelectedFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const insets = useSafeAreaInsets();
+
+  const filtered = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) {
+      return routines;
+    }
+    return routines.filter((routine) => routine.title.toLowerCase().includes(normalizedQuery));
+  }, [query, routines]);
+
+  return (
+    <ScreenFrame>
+      <View style={styles.libraryHeader}>
+        <Text style={styles.largeTitle}>Library</Text>
+        <Pressable style={styles.gearButton}>
+          <Icon name="gearshape" color={colors.textMuted} fallback="*" />
+        </Pressable>
+      </View>
+
+      <View style={styles.searchBox}>
+        <Icon name="magnifyingglass" color={colors.textSoft} fallback="S" />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search workouts..."
+          placeholderTextColor={colors.textSoft}
+          style={styles.searchInput}
+          returnKeyType="search"
+        />
+      </View>
+
+      <View style={styles.filterRow}>
+        {filters.map((filter) => (
+          <Pressable
+            key={filter}
+            style={[styles.filterChip, selectedFilter === filter && styles.filterChipActive]}
+            onPress={() => setSelectedFilter(filter)}
+          >
+            <Text style={[styles.filterText, selectedFilter === filter && styles.filterTextActive]}>{filter}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ gap: 12, paddingBottom: 180 }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={libraryLoading} onRefresh={refreshLibrary} />}
+        ListEmptyComponent={
+          libraryLoading ? (
+            <View style={styles.loadingCard}>
+              <ActivityIndicator color={colors.blue} />
+              <Text style={styles.mutedText}>Loading saved workouts...</Text>
+            </View>
+          ) : libraryError ? (
+            <View style={styles.errorCard}>
+              <Text style={styles.errorTitle}>Could not load Library</Text>
+              <Text selectable style={styles.errorText}>
+                {libraryError}
+              </Text>
+              <Pressable onPress={refreshLibrary}>
+                <Text style={styles.retryText}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <EmptyLibrary />
+          )
+        }
+        renderItem={({ item, index }) => (
+          <Pressable style={styles.routineCard}>
+            <View style={[styles.thumbnail, index % 2 === 1 && { backgroundColor: "#E9EDF2" }]}>
+              <Icon name="dumbbell.fill" color={colors.text} fallback="W" />
+            </View>
+            <View style={{ flex: 1, gap: 7 }}>
+              <Text numberOfLines={1} style={styles.cardTitle}>
+                {item.title}
+              </Text>
+              <Text style={styles.cardMeta}>
+                {item.exercises.length} exercises  -  ~{item.estimatedDurationMinutes ?? estimateMinutes(item.exercises.length)} min
+              </Text>
+              <View style={styles.sourceDots}>
+                <View style={[styles.sourceDot, { backgroundColor: "#FF2FB3" }]}>
+                  <Text style={styles.sourceDotText}>IG</Text>
+                </View>
+              </View>
+            </View>
+            <Icon name="chevron.right" color={colors.textSoft} fallback=">" />
+          </Pressable>
+        )}
+      />
+
+      <Pressable
+        style={[styles.floatingAdd, { bottom: Math.max(insets.bottom, 12) + 74 }]}
+        onPress={() => router.push("/add-workout")}
+      >
+        <Icon name="plus" size={32} color={colors.primaryText} fallback="+" />
+      </Pressable>
+      <BottomNav active="library" />
+    </ScreenFrame>
+  );
+}
+
+function estimateMinutes(exerciseCount: number) {
+  return Math.max(15, exerciseCount * 7);
+}
+
+function isValidHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function currentProgressIndex(stage: ImportStage | null) {
+  if (!stage) {
+    return 0;
+  }
+  const entries = Object.entries(stageGroups);
+  const index = entries.findIndex(([, stages]) => stages.includes(stage));
+  return index < 0 ? 0 : index;
+}
+
+export function AddWorkoutScreen() {
+  const { importPhase, importStage, importError, startImport, resetImport } = useWorkoutApp();
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const progressIndex = currentProgressIndex(importStage);
+  const busy = importPhase === "submitting" || importPhase === "polling";
+
+  async function handleSubmit() {
+    const trimmed = sourceUrl.trim();
+    if (!trimmed) {
+      setValidationError("Paste a workout link first.");
+      return;
+    }
+    if (!isValidHttpUrl(trimmed)) {
+      setValidationError("Use a valid http or https link.");
+      return;
+    }
+
+    setValidationError(null);
+    const draft = await startImport(trimmed);
+    if (draft) {
+      router.push("/review-routine");
+    }
+  }
+
+  return (
+    <ScreenFrame>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={styles.addContent}
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.largeTitle}>Add Workout</Text>
+          <Text style={styles.heroCopy}>
+            Paste a workout link from Instagram, TikTok, or Facebook and we&apos;ll extract the exercises for you.
+          </Text>
+
+          <View style={styles.addCard}>
+            <View style={styles.linkInputRow}>
+              <Icon name="link" color={colors.textMuted} fallback="#" />
+              <TextInput
+                value={sourceUrl}
+                onChangeText={(text) => {
+                  setSourceUrl(text);
+                  if (validationError) {
+                    setValidationError(null);
+                  }
+                }}
+                placeholder="Paste Instagram, TikTok, or Facebook link"
+                placeholderTextColor={colors.textSoft}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                style={styles.linkInput}
+              />
+            </View>
+            {validationError ? (
+              <Text selectable style={styles.inlineError}>
+                {validationError}
+              </Text>
+            ) : null}
+            <PrimaryButton label={busy ? "Extracting..." : "Extract Workout"} onPress={handleSubmit} disabled={busy} />
+          </View>
+
+          {(busy || importPhase === "failed") && (
+            <View style={styles.progressCard}>
+              <View style={styles.progressHeader}>
+                {busy ? <ActivityIndicator color={colors.blue} /> : <Icon name="exclamationmark.circle" color={colors.danger} fallback="!" />}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.progressTitle}>{busy ? "Extracting workout..." : "Import failed"}</Text>
+                  <Text selectable style={styles.progressSubtitle}>
+                    {busy ? "This usually takes less than a minute." : importError ?? "We couldn't extract this workout. Try another link."}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.steps}>
+                {Object.keys(stageGroups).map((label, index) => {
+                  const complete = index < progressIndex;
+                  const active = index === progressIndex && busy;
+                  return (
+                    <View key={label} style={styles.stepRow}>
+                      <View style={[styles.stepDot, complete && styles.stepDotComplete, active && styles.stepDotActive]}>
+                        {complete && <Icon name="checkmark" size={12} color="#FFFFFF" fallback="v" />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.stepTitle, !active && !complete && styles.stepTitleMuted]}>{label}</Text>
+                        <Text style={styles.stepSubtitle}>{stepSubtitle(label)}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+
+              {importPhase === "failed" && (
+                <Pressable style={styles.secondaryButton} onPress={resetImport}>
+                  <Text style={styles.secondaryButtonText}>Try another link</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          <View style={styles.infoCard}>
+            <Icon name="lightbulb" color={colors.blue} fallback="i" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.infoTitle}>We turn saved workout videos into editable routines.</Text>
+              <Text style={styles.infoText}>You can tweak sets, reps, and more before saving.</Text>
+            </View>
+          </View>
+
+          <Text style={styles.shareLater}>Share extension later {"->"}</Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <BottomNav active="add" />
+    </ScreenFrame>
+  );
+}
+
+function stepSubtitle(label: string) {
+  if (label === "Reading link") {
+    return "Finding video content...";
+  }
+  if (label === "Finding exercises") {
+    return "Identifying movements...";
+  }
+  return "Organizing sets and reps...";
+}
+
+export function ReviewRoutineScreen() {
+  const { activeDraft, updateDraft, addExercise, deleteExercise, saveDraft, importError } = useWorkoutApp();
+  const [saving, setSaving] = useState(false);
+  const insets = useSafeAreaInsets();
+
+  if (!activeDraft) {
+    return (
+      <ScreenFrame>
+        <View style={styles.reviewTopBar}>
+          <Pressable onPress={() => router.back()} style={styles.backButton}>
+            <Icon name="chevron.left" fallback="<" />
+          </Pressable>
+          <Text style={styles.navTitle}>Review Routine</Text>
+          <View style={{ width: 36 }} />
+        </View>
+        <View style={styles.emptyCard}>
+          <Icon name="doc.text.magnifyingglass" color={colors.textSoft} fallback="?" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.emptyTitle}>No draft ready</Text>
+            <Text style={styles.emptyText}>Paste a workout link first, then review the extracted routine here.</Text>
+          </View>
+        </View>
+      </ScreenFrame>
+    );
+  }
+
+  const draft = activeDraft.draft;
+
+  function patchDraft(patch: Partial<RoutineDraft>) {
+    updateDraft({ ...draft, ...patch });
+  }
+
+  function patchExercise(index: number, patch: Partial<ExerciseDraft>) {
+    patchDraft({
+      exercises: draft.exercises.map((exercise, itemIndex) =>
+        itemIndex === index ? { ...exercise, ...patch } : exercise
+      )
+    });
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      const ok = await saveDraft();
+      if (ok) {
+        router.replace("/");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <ScreenFrame>
+      <View style={styles.reviewTopBar}>
+        <Pressable onPress={() => router.back()} style={styles.backButton}>
+          <Icon name="chevron.left" fallback="<" />
+        </Pressable>
+        <Text style={styles.navTitle}>Review Routine</Text>
+        <View style={{ width: 36 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.reviewContent, { paddingBottom: Math.max(insets.bottom, 12) + 104 }]}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.titleEditor}>
+          <TextInput
+            value={draft.title}
+            onChangeText={(title) => patchDraft({ title })}
+            style={styles.titleInput}
+            placeholder="Routine title"
+            placeholderTextColor={colors.textSoft}
+          />
+          <Icon name="pencil" color={colors.textSoft} fallback="E" />
+        </View>
+
+        <View style={styles.sourceCard}>
+          <View style={styles.instagramBadge}>
+            <Text style={styles.instagramText}>IG</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.sourceTitle}>From {formatPlatform(activeDraft.sourcePlatform)}</Text>
+            <Text style={styles.sourceSubtitle}>{formatConfidence(activeDraft.confidence ?? draft.confidence)}</Text>
+          </View>
+          <Icon name="info.circle" color={colors.textSoft} fallback="i" />
+        </View>
+
+        <View style={styles.exerciseHeader}>
+          <Text style={styles.sectionTitle}>Exercises ({draft.exercises.length})</Text>
+          <Pressable style={styles.addExerciseButton} onPress={addExercise}>
+            <Text style={styles.addExerciseText}>+ Add Exercise</Text>
+          </Pressable>
+        </View>
+
+        {draft.exercises.map((exercise, index) => (
+          <View key={`${exercise.name}-${index}`} style={styles.exerciseCard}>
+            <View style={styles.exerciseTitleRow}>
+              <Text style={styles.dragDots}>::</Text>
+              <Text style={styles.exerciseNumber}>{index + 1}.</Text>
+              <TextInput
+                value={exercise.name}
+                onChangeText={(name) => patchExercise(index, { name })}
+                style={styles.exerciseNameInput}
+                placeholder="Exercise name"
+                placeholderTextColor={colors.textSoft}
+              />
+              <Pressable onPress={() => deleteExercise(index)}>
+                <Icon name="trash" size={18} color={colors.textSoft} fallback="x" />
+              </Pressable>
+            </View>
+
+            <View style={styles.exerciseFields}>
+              <LabeledMiniInput
+                label="Sets"
+                value={exercise.sets?.toString() ?? ""}
+                keyboardType="number-pad"
+                onChangeText={(sets) => patchExercise(index, { sets: parseOptionalNumber(sets) })}
+              />
+              <LabeledMiniInput
+                label="Reps"
+                value={exercise.reps ?? ""}
+                onChangeText={(reps) => patchExercise(index, { reps })}
+              />
+              <LabeledMiniInput
+                label="Rest"
+                value={exercise.restSeconds ? `${exercise.restSeconds}s` : ""}
+                keyboardType="number-pad"
+                onChangeText={(rest) => patchExercise(index, { restSeconds: parseOptionalNumber(rest) })}
+              />
+            </View>
+          </View>
+        ))}
+
+        {importError ? (
+          <Text selectable style={styles.inlineError}>
+            {importError}
+          </Text>
+        ) : null}
+      </ScrollView>
+
+      <View style={[styles.saveBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <PrimaryButton label={saving ? "Saving..." : "Save to Library"} onPress={handleSave} disabled={saving} />
+      </View>
+    </ScreenFrame>
+  );
+}
+
+function LabeledMiniInput({
+  label,
+  value,
+  onChangeText,
+  keyboardType
+}: {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  keyboardType?: "default" | "number-pad";
+}) {
+  return (
+    <View style={styles.miniInputWrap}>
+      <Text style={styles.miniLabel}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        style={styles.miniInput}
+        keyboardType={keyboardType}
+        placeholder="-"
+        placeholderTextColor={colors.textSoft}
+      />
+    </View>
+  );
+}
+
+function parseOptionalNumber(value: string) {
+  const number = Number.parseInt(value.replace(/\D/g, ""), 10);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function formatPlatform(platform?: string | null) {
+  if (!platform) {
+    return "social link";
+  }
+  return platform.charAt(0).toUpperCase() + platform.slice(1);
+}
+
+function formatConfidence(confidence?: number | null) {
+  if (!confidence) {
+    return "Review and adjust before saving";
+  }
+  return confidence >= 0.75 ? "High confidence match" : "Review suggested details";
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.screenX
+  },
+  largeTitle: {
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: "800",
+    color: colors.text,
+    letterSpacing: 0
+  },
+  libraryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 14
+  },
+  gearButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  searchBox: {
+    height: 46,
+    borderRadius: spacing.controlRadius,
+    backgroundColor: colors.field,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14
+  },
+  searchInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 16,
+    height: 46
+  },
+  filterRow: {
+    flexDirection: "row",
+    gap: 10,
+    paddingVertical: 16
+  },
+  filterChip: {
+    minWidth: 74,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: "#E9ECEF"
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary
+  },
+  filterText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "600"
+  },
+  filterTextActive: {
+    color: colors.primaryText
+  },
+  routineCard: {
+    minHeight: 106,
+    borderRadius: spacing.cardRadius,
+    backgroundColor: colors.surface,
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    boxShadow: colors.shadow
+  },
+  thumbnail: {
+    width: 82,
+    height: 82,
+    borderRadius: 13,
+    backgroundColor: "#DDE3EA",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden"
+  },
+  cardTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "800"
+  },
+  cardMeta: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: "500"
+  },
+  sourceDots: {
+    flexDirection: "row",
+    gap: 6
+  },
+  sourceDot: {
+    minWidth: 25,
+    height: 25,
+    borderRadius: 12.5,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  sourceDotText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "900"
+  },
+  emptyCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: colors.surface,
+    padding: 18,
+    flexDirection: "row",
+    gap: 14,
+    alignItems: "center",
+    boxShadow: colors.shadow
+  },
+  emptyTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "800"
+  },
+  emptyText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 3
+  },
+  loadingCard: {
+    minHeight: 128,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12
+  },
+  mutedText: {
+    color: colors.textMuted,
+    fontSize: 14
+  },
+  errorCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: "#FFF5F5",
+    borderWidth: 1,
+    borderColor: "#FFD6D6",
+    padding: 16,
+    gap: 8
+  },
+  errorTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "800"
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 14,
+    lineHeight: 20
+  },
+  retryText: {
+    color: colors.blue,
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  floatingAdd: {
+    position: "absolute",
+    right: spacing.screenX,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    boxShadow: "0 16px 30px rgba(92, 158, 0, 0.24)"
+  },
+  tabBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    minHeight: 74,
+    backgroundColor: colors.tabBar,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(220,224,230,0.8)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around"
+  },
+  tabItem: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    minWidth: 96
+  },
+  tabLabel: {
+    color: colors.textSoft,
+    fontSize: 12,
+    fontWeight: "700"
+  },
+  tabLabelActive: {
+    color: "#65A900"
+  },
+  addContent: {
+    gap: 22,
+    paddingBottom: 130
+  },
+  heroCopy: {
+    color: colors.textMuted,
+    fontSize: 17,
+    lineHeight: 25,
+    fontWeight: "500"
+  },
+  addCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: colors.surface,
+    padding: 14,
+    gap: 14,
+    boxShadow: colors.shadow
+  },
+  linkInputRow: {
+    minHeight: 52,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#CCD3DD",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 10
+  },
+  linkInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+    minHeight: 52
+  },
+  primaryButton: {
+    minHeight: 52,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  primaryButtonText: {
+    color: colors.primaryText,
+    fontSize: 16,
+    fontWeight: "900"
+  },
+  inlineError: {
+    color: colors.danger,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600"
+  },
+  progressCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: colors.surface,
+    padding: 18,
+    gap: 18,
+    boxShadow: colors.shadow
+  },
+  progressHeader: {
+    flexDirection: "row",
+    gap: 14,
+    alignItems: "center"
+  },
+  progressTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900"
+  },
+  progressSubtitle: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 2
+  },
+  steps: {
+    gap: 18
+  },
+  stepRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14
+  },
+  stepDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#DDE3EA",
+    borderWidth: 2,
+    borderColor: "#DDE3EA",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  stepDotActive: {
+    backgroundColor: "#FFFFFF",
+    borderColor: colors.blue
+  },
+  stepDotComplete: {
+    backgroundColor: colors.blue,
+    borderColor: colors.blue
+  },
+  stepTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "800"
+  },
+  stepTitleMuted: {
+    color: colors.textSoft
+  },
+  stepSubtitle: {
+    color: colors.textMuted,
+    fontSize: 13,
+    marginTop: 2
+  },
+  secondaryButton: {
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surfaceMuted
+  },
+  secondaryButtonText: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  infoCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: "#F2F7FF",
+    padding: 16,
+    flexDirection: "row",
+    gap: 14,
+    alignItems: "center"
+  },
+  infoTitle: {
+    color: colors.text,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "900"
+  },
+  infoText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 4
+  },
+  shareLater: {
+    textAlign: "center",
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  reviewTopBar: {
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  navTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900"
+  },
+  reviewContent: {
+    gap: 14
+  },
+  titleEditor: {
+    minHeight: 58,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: "#D5DBE5",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    gap: 10
+  },
+  titleInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 23,
+    fontWeight: "900",
+    minHeight: 58
+  },
+  sourceCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: colors.surface,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    boxShadow: colors.shadow
+  },
+  instagramBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#FF2FB3",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  instagramText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  sourceTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "900"
+  },
+  sourceSubtitle: {
+    color: colors.textMuted,
+    fontSize: 13,
+    marginTop: 3
+  },
+  exerciseHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 4
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: "900"
+  },
+  addExerciseButton: {
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: "#E7F1FF",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12
+  },
+  addExerciseText: {
+    color: "#006DFF",
+    fontSize: 13,
+    fontWeight: "800"
+  },
+  exerciseCard: {
+    borderRadius: spacing.cardRadius,
+    backgroundColor: colors.surface,
+    padding: 14,
+    gap: 14,
+    boxShadow: colors.shadow
+  },
+  exerciseTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  dragDots: {
+    color: colors.textSoft,
+    fontSize: 17,
+    fontWeight: "900"
+  },
+  exerciseNumber: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "900"
+  },
+  exerciseNameInput: {
+    flex: 1,
+    color: colors.text,
+    minHeight: 36,
+    fontSize: 16,
+    fontWeight: "900"
+  },
+  exerciseFields: {
+    flexDirection: "row",
+    gap: 10
+  },
+  miniInputWrap: {
+    flex: 1,
+    gap: 6
+  },
+  miniLabel: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: "700"
+  },
+  miniInput: {
+    minHeight: 44,
+    borderRadius: 10,
+    backgroundColor: colors.field,
+    paddingHorizontal: 12,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700"
+  },
+  saveBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.screenX,
+    paddingTop: 12,
+    backgroundColor: "rgba(247,248,250,0.94)",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(220,224,230,0.8)"
+  }
+});

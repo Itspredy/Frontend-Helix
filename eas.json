@@ -1,0 +1,41 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://fitsaver-api-production.up.railway.app",
+        "EXPO_PUBLIC_PRIVACY_URL": "[PRIVACY_URL]",
+        "EXPO_PUBLIC_TERMS_URL": "[TERMS_URL]",
+        "EXPO_PUBLIC_SUPPORT_URL": "[SUPPORT_URL]"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "[REVENUECAT_IOS_PUBLIC_KEY]",
+        "EXPO_PUBLIC_API_URL": "https://fitsaver-api-production.up.railway.app",
+        "EXPO_PUBLIC_PRIVACY_URL": "[PRIVACY_URL]",
+        "EXPO_PUBLIC_TERMS_URL": "[TERMS_URL]",
+        "EXPO_PUBLIC_SUPPORT_URL": "[SUPPORT_URL]"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "[REVENUECAT_IOS_PUBLIC_KEY]",
+        "EXPO_PUBLIC_API_URL": "https://fitsaver-api-production.up.railway.app",
+        "EXPO_PUBLIC_PRIVACY_URL": "[PRIVACY_URL]",
+        "EXPO_PUBLIC_TERMS_URL": "[TERMS_URL]",
+        "EXPO_PUBLIC_SUPPORT_URL": "[SUPPORT_URL]"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

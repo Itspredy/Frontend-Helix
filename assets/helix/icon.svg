@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Charcoal barbell H with an off-white flowing ribbon on mustard yellow">
+  <rect width="1024" height="1024" fill="#F4C84D"/>
+  <g fill="#202120">
+    <rect x="86" y="397" width="60" height="230" rx="20"/>
+    <rect x="165" y="331" width="79" height="362" rx="24"/>
+    <rect x="264" y="241" width="149" height="542" rx="32"/>
+    <rect x="611" y="241" width="149" height="542" rx="32"/>
+    <rect x="780" y="331" width="79" height="362" rx="24"/>
+    <rect x="878" y="397" width="60" height="230" rx="20"/>
+  </g>
+  <path d="M272 534 C326 480 372 441 427 438 C485 435 523 474 559 498 C577 510 596 517 611 511 L611 471 C660 431 708 393 752 374 L752 470 C715 502 678 556 633 575 C598 591 558 579 522 553 C480 522 458 502 427 502 C384 502 326 589 272 629 Z" fill="#F5F1EA" stroke="#202120" stroke-width="7" stroke-linejoin="round"/>
+</svg>

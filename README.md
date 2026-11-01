@@ -1,56 +1,33 @@
-# Welcome to your Expo app 👋
+# Workout app frontend
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo SDK 57 app for importing public workout videos, reviewing routines, saving a local offline video, and training through timed sets and rest.
 
-## Get started
+## Configure before running against a backend
 
-1. Install dependencies
+`EXPO_PUBLIC_API_URL` is set to `https://fitsaver-api-production.up.railway.app` in the local `.env` and all EAS build profiles. The app sends its stable installation ID as `X-Device-Id` on backend requests. If the API cannot be reached, it shows a connection error and does not invent demo routines.
 
-   ```bash
-   npm install
-   ```
+The app name is Helix, and `app.json` uses the approved yellow Helix icon from `assets/helix/icon-1024.png`. The release still needs hosted privacy/terms/support URLs and confirmation that the existing bundle ID and EAS project match the intended App Store Connect record. See [finaleditplan.md](../finaleditplan.md) for the full release gates.
 
-2. Start the app
+## Working flow
 
-   ```bash
-   npx expo start
-   ```
+1. Home loads saved routines from `GET /routines` under the stable `X-Device-Id` installation identity.
+2. Import identifies the link, starts an idempotent backend job, and polls actual stages. Review and Edit save through the backend.
+3. A newly accepted routine starts an automatic download to app-owned document storage. The local file is marked available only after the transfer and media validation succeed.
+4. Routine detail shows exercise-specific video stills from the local file. Its Start Workout button opens the active-set screen directly. The old Choose Workout Type screen is not part of Expo; it remains only in the HTML reference.
+5. The active set clock, rest countdown, offline milestone player, and workout completion are connected to the current session. Completed workouts are sent to `POST /workout-logs`; History reads backend logs and summary.
 
-In the output, you'll find options to open the app in a
+The web preview supports the backend import and review flow, but persistent offline video is available only in the iOS and Android app. Web shows that limitation instead of calling the native-only file-system API.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run and check syntax
 
 ```bash
-npm run reset-project
+npm install
+npm run start
+npx tsc --noEmit
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The live backend/worker, offline playback on devices, final artwork/legal links, and store build must be verified before a production-ready claim. TypeScript checks alone do not verify those flows.
 
-### Other setup steps
+## Final checks and release values
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Run `npm run test:logic` for editor, set logging and import request regression checks, and `npm run release:check` to list missing release values. See [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) for exact config fields and the final iPhone test flow. Release checking intentionally fails while the agreed placeholders remain.
