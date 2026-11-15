@@ -1,6 +1,8 @@
-# Release values to fill in
+# Helix iOS release checklist
 
-The Helix name and icon are configured locally. Legal links and the production RevenueCat public key still use deliberate placeholders. No Apple or Expo records were created by this branding change.
+**Updated:** 15 November 2026 (Asia/Kolkata). **Status:** App Store readiness not verified. This checklist covers `D:\Fitsaver\Main\Frontend`. Local configuration and TypeScript checks passed on 14 November; hosted pages, dashboard setup, a signed build, and device flows still need evidence.
+
+The Helix name and icon are configured locally. The privacy, terms, and support URLs are set in all EAS build profiles, and an iOS RevenueCat public SDK key is set in preview and production. These values have not been verified against the hosted pages or Apple/RevenueCat dashboards.
 
 In `app.json`, the selected identity is:
 
@@ -11,19 +13,27 @@ In `app.json`, the selected identity is:
 - `expo.ios.bundleIdentifier`: `com.kunal.workoutapp`; confirm it belongs to the intended Apple app.
 - `expo.extra.eas.projectId`: the existing linked UUID; confirm its account ownership.
 
-In `eas.json`, replace these in **development, preview and production**:
+In `eas.json`, these URLs are configured in **development, preview and production** and still need live content and device verification:
 
 - `EXPO_PUBLIC_PRIVACY_URL`: public hosted privacy policy.
 - `EXPO_PUBLIC_TERMS_URL`: public hosted terms.
 - `EXPO_PUBLIC_SUPPORT_URL`: public hosted support page.
 
-`eas.json` has no app-name or icon setting. Those values come from `app.json`. The preview and production profiles also need the real iOS RevenueCat public API key.
+`eas.json` has no app-name or icon setting. Those values come from `app.json`. Confirm that the configured preview and production iOS RevenueCat public SDK key belongs to the intended Apple app.
 
 `EXPO_PUBLIC_API_URL` already points to `https://fitsaver-api-production.up.railway.app` in all three profiles. Keep it unless intentionally changing environments. Legal pages must describe the real app and data handling; replacing a URL does not verify their contents or availability.
 
 For Apple submission, confirm the App Store Connect app, Apple team and signing credentials. If configuring unattended EAS submission, populate `submit.production.ios.ascAppId` and the matching `appleTeamId` and authentication setup. These are separate from the Expo project UUID. Never put passwords or signing secrets in these files.
 
-Run `npm run release:check` after filling these values. It checks the local JSON configuration, icon file existence and URL format; it does not contact Apple or validate the hosted pages. The check deliberately fails while placeholders remain.
+`npm run release:check` passed on 14 November 2026. It checks the local JSON configuration, icon file existence and URL format; it does not contact Apple or validate the hosted pages. Run it again on the exact source snapshot selected for the build.
+
+## Remaining release gates
+
+- [ ] Open the privacy, terms, and support URLs and confirm their final Helix content and availability from a signed iPhone build.
+- [ ] Verify the Apple app, product IDs (`weekly`, `yearly`, `lifetime`), RevenueCat offering and `rexy_pro` entitlement, published paywall, prices, and trial eligibility in their dashboards.
+- [ ] Confirm Apple team, bundle ID, EAS project, signing, App Store Connect metadata, App Privacy answers, screenshots, and reviewer information.
+- [ ] Record the exact source revision and successful store-distribution build ID; submit it and confirm App Store Connect processing.
+- [ ] Complete the signed iPhone purchase, Restore, access, import, offline media, workout, deletion, and legal-link pass below.
 
 # One final device pass
 
