@@ -9,29 +9,29 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://fitsaver-api-production.up.railway.app",
-        "EXPO_PUBLIC_PRIVACY_URL": "[PRIVACY_URL]",
-        "EXPO_PUBLIC_TERMS_URL": "[TERMS_URL]",
-        "EXPO_PUBLIC_SUPPORT_URL": "[SUPPORT_URL]"
+        "EXPO_PUBLIC_PRIVACY_URL": "https://waitlist-coming-soon.vercel.app/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://waitlist-coming-soon.vercel.app/terms",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://waitlist-coming-soon.vercel.app/support"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "[REVENUECAT_IOS_PUBLIC_KEY]",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_QVKKbxAJxbkoHOiwoRWEZLueJlH",
         "EXPO_PUBLIC_API_URL": "https://fitsaver-api-production.up.railway.app",
-        "EXPO_PUBLIC_PRIVACY_URL": "[PRIVACY_URL]",
-        "EXPO_PUBLIC_TERMS_URL": "[TERMS_URL]",
-        "EXPO_PUBLIC_SUPPORT_URL": "[SUPPORT_URL]"
+        "EXPO_PUBLIC_PRIVACY_URL": "https://waitlist-coming-soon.vercel.app/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://waitlist-coming-soon.vercel.app/terms",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://waitlist-coming-soon.vercel.app/support"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "[REVENUECAT_IOS_PUBLIC_KEY]",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_QVKKbxAJxbkoHOiwoRWEZLueJlH",
         "EXPO_PUBLIC_API_URL": "https://fitsaver-api-production.up.railway.app",
-        "EXPO_PUBLIC_PRIVACY_URL": "[PRIVACY_URL]",
-        "EXPO_PUBLIC_TERMS_URL": "[TERMS_URL]",
-        "EXPO_PUBLIC_SUPPORT_URL": "[SUPPORT_URL]"
+        "EXPO_PUBLIC_PRIVACY_URL": "https://waitlist-coming-soon.vercel.app/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://waitlist-coming-soon.vercel.app/terms",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://waitlist-coming-soon.vercel.app/support"
       }
     }
   },
